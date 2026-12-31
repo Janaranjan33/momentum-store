@@ -66,9 +66,15 @@ app.get('/', (_request, response) => {
 
 app.get('/api/health', (_request, response) => {
   const database = getDatabaseStatus();
+  const razorpayKeyId = process.env.RAZORPAY_KEY_ID?.trim() || '';
+  const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET?.trim() || '';
   response.status(database === 'connected' ? 200 : 503).json({
     express: 'running',
     mongodb: database,
+    payments: {
+      razorpayConfigured: Boolean(razorpayKeyId && razorpayKeySecret),
+      razorpayMode: razorpayKeyId.startsWith('rzp_test_') ? 'test' : razorpayKeyId.startsWith('rzp_live_') ? 'live' : 'unknown',
+    },
   });
 });
 

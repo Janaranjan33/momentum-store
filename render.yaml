@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: momentum-store
+    name: momentum-store-server
     runtime: node
     buildCommand: npm ci --prefix server
     startCommand: npm start --prefix server
@@ -33,5 +33,5 @@ services:
       - key: VITE_API_BASE_URL
         fromService:
           type: web
-          name: momentum-store
+          name: momentum-store-server
           envVarKey: RENDER_EXTERNAL_URL

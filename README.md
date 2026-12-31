@@ -96,7 +96,7 @@ If checkout says online payments are not configured, check these items:
 
 1. Put both values in `server/.env` for local development, not just `client/.env`.
 2. Restart the API after editing the file.
-3. On Render, add both variables to the `momentum-store` API web service environment and redeploy/restart it. `render.yaml` declares them as unsynchronized secrets.
+3. On Render, add both variables to the `momentum-store-server` API web service environment and redeploy/restart it. `render.yaml` declares them as unsynchronized secrets.
 4. Confirm the ID and secret are a matching pair and are both test or both live credentials.
 5. Confirm `client/index.html` can load Razorpay Checkout and the browser can reach the API.
 
@@ -123,7 +123,7 @@ All routes are under `/api`:
 
 ### Render Blueprint
 
-Deploy the repository root using `render.yaml`. It defines the Node API (`momentum-store`) and static storefront (`momentum-storefront`). Set `MONGO_URI`, `RAZORPAY_KEY_ID`, and `RAZORPAY_KEY_SECRET` in the API service environment. Render generates `SESSION_SECRET`. Do not set a fixed `PORT`; Render supplies it. Add any custom storefront HTTPS origin to `CLIENT_ORIGIN` on the API. Ensure MongoDB Atlas permits network access from Render and the configured database user has access to the database.
+Deploy the repository root using `render.yaml`. It defines the Node API (`momentum-store-server`) and static storefront (`momentum-storefront`). Set `MONGO_URI`, `RAZORPAY_KEY_ID`, and `RAZORPAY_KEY_SECRET` in the API service environment. Render generates `SESSION_SECRET`. Do not set a fixed `PORT`; Render supplies it. Add any custom storefront HTTPS origin to `CLIENT_ORIGIN` on the API. Ensure MongoDB Atlas permits network access from Render and the configured database user has access to the database.
 
 The Blueprint connects the storefront build’s `VITE_API_BASE_URL` to the API service URL. The API root is the liveness check; `/api/health` also checks MongoDB readiness.
 

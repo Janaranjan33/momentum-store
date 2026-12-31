@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://momentum-store-e6zk.onrender.com/api/:path*"
+      "destination": "https://momentum-store-server.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",

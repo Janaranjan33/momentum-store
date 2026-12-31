@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: momentum-store
+    runtime: node
+    buildCommand: npm ci --prefix server
+    startCommand: npm start --prefix server
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        value: https://momentumstore.netlify.app,https://momentumstore.vercel.app,https://momentum-store.vercel.app
+
+  - type: web
+    name: momentum-storefront
+    runtime: static
+    rootDir: client
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        fromService:
+          type: web
+          name: momentum-store
+          envVarKey: RENDER_EXTERNAL_URL

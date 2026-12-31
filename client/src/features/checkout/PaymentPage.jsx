@@ -22,6 +22,7 @@ export default function PaymentPage({ user, items, onBack, onComplete }) {
         const { keyId, order: razorOrder } = await api('/orders/payment-order', { method: 'POST', body: JSON.stringify({ items: items.map((item) => ({ productId: item.id, quantity: item.quantity })) }) });
         const payment = await new Promise((resolve, reject) => { const checkout = new window.Razorpay({ key: keyId, amount: razorOrder.amount, currency: razorOrder.currency, name: 'Momentum Studio', description: 'Your Momentum order', order_id: razorOrder.id, prefill: { name: user.name, email: user.email }, handler: resolve, modal: { ondismiss: () => reject(new Error('Payment was cancelled.')) } }); checkout.open(); });
         const { order } = await api('/orders', { method: 'POST', body: JSON.stringify({ shippingAddress: formatAddress(address), items: items.map((item) => ({ productId: item.id, quantity: item.quantity })), razorpay: { orderId: payment.razorpay_order_id, paymentId: payment.razorpay_payment_id, signature: payment.razorpay_signature } }) });
+        await api('/auth/profile', { method: 'PATCH', body: JSON.stringify({ address: formatAddress(address) }) });
         onComplete(order);
         return;
       }
@@ -32,6 +33,7 @@ export default function PaymentPage({ user, items, onBack, onComplete }) {
           items: items.map((item) => ({ productId: item.id, quantity: item.quantity })),
         }),
       });
+      await api('/auth/profile', { method: 'PATCH', body: JSON.stringify({ address: formatAddress(address) }) });
       onComplete(order);
     } catch (requestError) {
       setError(requestError.message || 'We could not place your order. Please try again.');

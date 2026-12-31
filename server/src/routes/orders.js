@@ -9,25 +9,31 @@ const router = Router();
 
 router.post('/payment-order', requireUser, async (request, response, next) => {
   try {
-    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) return response.status(503).json({ message: 'Online payments are not configured.' });
+    const keyId = process.env.RAZORPAY_KEY_ID?.trim();
+    const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
+    if (!keyId || !keySecret) return response.status(503).json({ message: 'Online payments are not configured on the API. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in server/.env, then restart the API.' });
     const items = request.body.items;
     if (!Array.isArray(items) || !items.length) return response.status(400).json({ message: 'Your bag is empty.' });
     const ids = items.map((item) => item.productId).filter((id) => mongoose.isValidObjectId(id));
     const products = await Product.find({ _id: { $in: ids }, isActive: true }).lean();
     const total = items.reduce((sum, item) => { const product = products.find((entry) => String(entry._id) === item.productId); return sum + (product ? product.price * item.quantity : 0); }, 0);
     if (!total || products.length !== new Set(ids).size) return response.status(400).json({ message: 'One or more products are unavailable.' });
-    const razorResponse = await fetch('https://api.razorpay.com/v1/orders', { method: 'POST', headers: { Authorization: `Basic ${Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString('base64')}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: total * 100, currency: 'INR', receipt: `mom_${Date.now()}` }) });
+    const razorResponse = await fetch('https://api.razorpay.com/v1/orders', { method: 'POST', headers: { Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: total * 100, currency: 'INR', receipt: `mom_${Date.now()}` }) });
     const razorOrder = await razorResponse.json();
-    if (!razorResponse.ok) return response.status(502).json({ message: 'Could not start online payment.' });
-    return response.json({ keyId: process.env.RAZORPAY_KEY_ID, order: razorOrder });
+    if (!razorResponse.ok) {
+      console.error('Razorpay order creation failed:', razorOrder?.error?.code || razorResponse.status);
+      return response.status(502).json({ message: 'Razorpay could not start payment. Check the API key pair and that the account is enabled for this payment mode.' });
+    }
+    return response.json({ keyId, order: razorOrder });
   } catch (error) { return next(error); }
 });
 
 router.post('/', requireUser, async (request, response, next) => {
   const { items, shippingAddress, razorpay } = request.body;
   if (razorpay) {
-    if (!process.env.RAZORPAY_KEY_SECRET || !razorpay.orderId || !razorpay.paymentId || !razorpay.signature) return response.status(400).json({ message: 'Payment verification details are missing.' });
-    const expected = createHmac('sha256', process.env.RAZORPAY_KEY_SECRET).update(`${razorpay.orderId}|${razorpay.paymentId}`).digest('hex');
+    const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
+    if (!keySecret || !razorpay.orderId || !razorpay.paymentId || !razorpay.signature) return response.status(400).json({ message: 'Payment verification details are missing.' });
+    const expected = createHmac('sha256', keySecret).update(`${razorpay.orderId}|${razorpay.paymentId}`).digest('hex');
     if (expected.length !== razorpay.signature.length || !timingSafeEqual(Buffer.from(expected), Buffer.from(razorpay.signature))) return response.status(400).json({ message: 'Payment verification failed.' });
   }
   if (!Array.isArray(items) || items.length < 1 || items.length > 30) {
